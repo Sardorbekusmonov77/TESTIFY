@@ -142,5 +142,8 @@ def create_app(test_config=None):
         d = open_db(app.config["DB_PATH"])
         n = d.exec("UPDATE users SET role='admin', email_verified=1 WHERE email=?", (email,))
         click.echo("Administrator qilindi." if n else "Bunday foydalanuvchi yo'q.")
+        if app.config["BOT_POLLING"] and not app.config.get("TESTING"):
+        from .bot import start_bot
+        start_bot(app)
 
     return app
