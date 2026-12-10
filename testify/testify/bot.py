@@ -13,6 +13,29 @@ HELP = ("Salom! Men TESTIFY botiman.\n\n"
         "• So'rovnomada qatnashish uchun guruh/kanaldagi «Botda javob berish» tugmasini bosing.")
 
 
+# ----------------------------- menyu tugmalari (YANGI) ----------------------
+def menu_markup(app):
+    base = app.config["APP_BASE_URL"].rstrip("/")
+    rows = []
+    if base.startswith("https"):  # Telegram localhost havolasini qabul qilmaydi
+        rows.append([{"text": "🌐 Saytni ochish", "url": base}])
+    rows.append([{"text": "🔗 Akkauntni ulash", "callback_data": "menu:link"},
+                 {"text": "❓ Yordam", "callback_data": "menu:help"}])
+    return {"inline_keyboard": rows}
+
+
+def handle_menu_callback(app, tg, cb):
+    chat_id = ((cb.get("message") or {}).get("chat") or {}).get("id")
+    tg.answer_callback(cb["id"])
+    if not chat_id:
+        return
+    if cb.get("data") == "menu:help":
+        tg.send_message(chat_id, HELP)
+    elif cb.get("data") == "menu:link":
+        tg.send_message(chat_id, "Akkauntni ulash uchun saytga kiring va «Telegram botni ulash» "
+                                 "tugmasini bosing:\n" + app.config["APP_BASE_URL"])
+
+
 def _name(u):
     return " ".join(x for x in (u.get("first_name"), u.get("last_name")) if x) or u.get("username") or "Foydalanuvchi"
 
@@ -67,6 +90,8 @@ def start_survey(app, db, tg, chat_id, from_user, slug):
 
 def handle_callback(app, db, tg, cb):
     data = cb.get("data") or ""
+    if data.startswith("menu:"):  # YANGI: menyu tugmalari
+        return handle_menu_callback(app, tg, cb)
     uid = cb["from"]["id"]
     msg = cb.get("message") or {}
     chat_id = (msg.get("chat") or {}).get("id")
@@ -106,13 +131,13 @@ def handle_message(app, db, tg, m):
     if chat.get("type") != "private" or not frm or frm.get("is_bot"):
         return
     if not text.startswith("/start"):
-        return tg.send_message(chat["id"], HELP)
+        return tg.send_message(chat["id"], HELP, reply_markup=menu_markup(app))  # YANGI: tugmalar bilan
     payload = text[6:].strip()
     if payload.startswith("link_"):
         return link_account(db, tg, chat["id"], frm, payload[5:])
     if payload.startswith("sv_"):
         return start_survey(app, db, tg, chat["id"], frm, payload[3:])
-    return tg.send_message(chat["id"], HELP)
+    return tg.send_message(chat["id"], HELP, reply_markup=menu_markup(app))  # YANGI: tugmalar bilan
 
 
 def link_account(db, tg, chat_id, frm, token):
