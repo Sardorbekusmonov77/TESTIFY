@@ -134,7 +134,7 @@ def create_app(test_config=None):
     def health():
         return jsonify({"ok": True})
 
-        @app.cli.command("make-admin")
+    @app.cli.command("make-admin")
     def make_admin():
         """flask --app testify make-admin <email>"""
         import click
@@ -143,6 +143,7 @@ def create_app(test_config=None):
         n = d.exec("UPDATE users SET role='admin', email_verified=1 WHERE email=?", (email,))
         click.echo("Administrator qilindi." if n else "Bunday foydalanuvchi yo'q.")
 
+    # Telegram botni (long polling) fonda ishga tushiramiz
     if app.config["BOT_POLLING"] and not app.config.get("TESTING"):
         from .bot import start_bot
         start_bot(app)
